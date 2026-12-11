@@ -35,7 +35,7 @@ def load_models():
         champion_version = "champion"
         MODEL_VERSION_GAUGE.labels(alias="champion").set(1)
         print(f"Loaded champion model: {MODEL_NAME}@champion")
-    except Exception as e:
+    except (mlflow.exceptions.MlflowException, OSError) as e:
         print(f"Failed to load champion model: {e}")
 
     if CANARY_TRAFFIC_PERCENT > 0:
@@ -44,7 +44,7 @@ def load_models():
             canary_version = "challenger"
             MODEL_VERSION_GAUGE.labels(alias="challenger").set(1)
             print(f"Loaded canary model: {MODEL_NAME}@challenger ({CANARY_TRAFFIC_PERCENT}% traffic)")
-        except Exception as e:
+        except (mlflow.exceptions.MlflowException, OSError) as e:
             print(f"No canary model available: {e}")
 
 

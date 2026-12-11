@@ -8,7 +8,7 @@ from sklearn.datasets import load_iris
 from sklearn.model_selection import train_test_split
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "training"))
-from train import evaluate_model, train_model  # noqa: E402
+from train import evaluate_model, train_model
 
 
 @pytest.fixture
