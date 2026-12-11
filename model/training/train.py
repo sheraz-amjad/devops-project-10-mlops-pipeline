@@ -1,13 +1,12 @@
 """Model training pipeline with MLflow tracking."""
+import os
+
 import mlflow
 import mlflow.sklearn
-import numpy as np
 from sklearn.datasets import load_iris
 from sklearn.ensemble import RandomForestClassifier
-from sklearn.model_selection import train_test_split, cross_val_score
 from sklearn.metrics import accuracy_score, f1_score, classification_report
-import json
-import os
+from sklearn.model_selection import cross_val_score, train_test_split
 
 MLFLOW_TRACKING_URI = os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
 EXPERIMENT_NAME = os.getenv("EXPERIMENT_NAME", "iris-classifier")
