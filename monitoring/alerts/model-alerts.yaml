@@ -1,0 +1,45 @@
+groups:
+  - name: ml-model-alerts
+    rules:
+      - alert: ModelPredictionLatencyHigh
+        expr: histogram_quantile(0.95, sum(rate(model_prediction_duration_seconds_bucket[5m])) by (le, model_version)) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Model prediction P95 latency is high"
+          description: "Model {{ $labels.model_version }} P95 latency {{ $value }}s exceeds 500ms threshold"
+
+      - alert: ModelServingDown
+        expr: up{job="model-server"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Model serving endpoint is down"
+
+      - alert: PredictionErrorRate
+        expr: rate(model_predictions_total{class="error"}[5m]) / rate(model_predictions_total[5m]) > 0.05
+        for: 3m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Model prediction error rate above 5%"
+
+      - alert: ModelDrift
+        expr: |
+          abs(
+            sum(rate(model_predictions_total{model_version="champion"}[1h])) by (class)
+            /
+            sum(rate(model_predictions_total{model_version="champion"}[1h]))
+            -
+            sum(rate(model_predictions_total{model_version="champion"}[24h])) by (class)
+            /
+            sum(rate(model_predictions_total{model_version="champion"}[24h]))
+          ) > 0.15
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Potential model drift detected"
+          description: "Class distribution shifted >15% between 1h and 24h windows"

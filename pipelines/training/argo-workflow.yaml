@@ -1,0 +1,88 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Workflow
+metadata:
+  generateName: ml-training-pipeline-
+  namespace: mlops
+spec:
+  entrypoint: training-pipeline
+  serviceAccountName: mlops-workflow
+
+  templates:
+    - name: training-pipeline
+      dag:
+        tasks:
+          - name: validate-data
+            template: validate-data
+
+          - name: train-model
+            template: train-model
+            dependencies: [validate-data]
+
+          - name: test-model
+            template: test-model
+            dependencies: [train-model]
+
+          - name: register-model
+            template: register-model
+            dependencies: [test-model]
+
+    - name: validate-data
+      container:
+        image: ghcr.io/sheraz-amjad/ml-training:latest
+        command: [python, -c]
+        args:
+          - |
+            from sklearn.datasets import load_iris
+            iris = load_iris()
+            assert iris.data.shape == (150, 4), "Unexpected data shape"
+            assert len(set(iris.target)) == 3, "Expected 3 classes"
+            print("Data validation passed")
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+
+    - name: train-model
+      container:
+        image: ghcr.io/sheraz-amjad/ml-training:latest
+        command: [python, training/train.py]
+        env:
+          - name: MLFLOW_TRACKING_URI
+            value: http://mlflow.mlops:5000
+          - name: EXPERIMENT_NAME
+            value: iris-classifier
+        resources:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            cpu: 2000m
+            memory: 2Gi
+
+    - name: test-model
+      container:
+        image: ghcr.io/sheraz-amjad/ml-training:latest
+        command: [pytest, tests/, -v, --tb=short]
+        resources:
+          requests:
+            cpu: 200m
+            memory: 512Mi
+
+    - name: register-model
+      container:
+        image: ghcr.io/sheraz-amjad/ml-training:latest
+        command: [python, -c]
+        args:
+          - |
+            import mlflow
+            mlflow.set_tracking_uri("http://mlflow.mlops:5000")
+            client = mlflow.MlflowClient()
+            versions = client.get_latest_versions("iris-rf")
+            if versions:
+                latest = max(versions, key=lambda v: int(v.version))
+                client.set_registered_model_alias("iris-rf", "champion", latest.version)
+                print(f"Promoted version {latest.version} to champion")
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
