@@ -1,12 +1,13 @@
 """Model serving API with A/B testing support."""
-from flask import Flask, request, jsonify
-from prometheus_client import make_wsgi_app, Counter, Histogram, Gauge
-from werkzeug.middleware.dispatcher import DispatcherMiddleware
+import os
+import random
+import time
+
 import mlflow
 import numpy as np
-import os
-import time
-import random
+from flask import Flask, jsonify, request
+from prometheus_client import Counter, Gauge, Histogram, make_wsgi_app
+from werkzeug.middleware.dispatcher import DispatcherMiddleware
 
 app = Flask(__name__)
 app.wsgi_app = DispatcherMiddleware(app.wsgi_app, {"/metrics": make_wsgi_app()})

@@ -1,12 +1,14 @@
 """Model validation tests — run before promoting to production."""
-import pytest
+import os
+import sys
+
 import numpy as np
+import pytest
 from sklearn.datasets import load_iris
 from sklearn.model_selection import train_test_split
 
-import sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "training"))
-from train import train_model, evaluate_model
+from train import evaluate_model, train_model  # noqa: E402
 
 
 @pytest.fixture
